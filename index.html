@@ -207,7 +207,7 @@ select.inp,select.sel{max-width:100%}
 .phone .hd span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toast{overflow-wrap:anywhere;line-height:1.4;text-align:left}
 .npop .nmain b,.npop .nmain small{overflow-wrap:anywhere;line-height:1.35}
-.tabs .nav{white-space:nowrap;flex:none}
+.tabs .nav{white-space:nowrap;flex:none;width:auto}
 /* Só o essencial: sem a descrição do perfil sob o título nem o rodapé do menu */
 #pcm>p:first-child{display:none}
 .live{display:none}
@@ -1275,7 +1275,7 @@ function abrirLogin(){SESSAO=null;['lg_u','lg_p','lg_c2'].forEach(function(i){va
 // aplicaSessao(): mostra o avatar (clique abre o perfil) e o nome de quem entrou; só o Dev vê o seletor "Entrar como"
 function aplicaSessao(){var w=lgEl('lg_who');if(!w)return;w.innerHTML=SESSAO?av(SESSAO.nome,32)+'<span>'+esc(SESSAO.nome)+'</span>':'';w.classList.toggle('hide',!SESSAO);lgEl('lg_out').classList.toggle('hide',!SESSAO);lgEl('role').parentNode.classList.toggle('hide',!SESSAO||SESSAO.perfil!='dev')}
 // entrar(u): libera o app com o perfil do usuário validado
-function entrar(u){var k=roleDoPerfil(u[1]);if(!k){lgMsg('Perfil do usuário inválido. Fale com o administrador.');return}SESSAO={nome:u[0],perfil:k};role=k;LOGIN[k]=u[0];if(k=='tecnico')who=u[0];u[2]=1;u[3]=fmt();lgEl('role').value=k;cur=TB()[0][0];lgEl('login').classList.add('hide');['lg_u','lg_p','lg_c2'].forEach(function(i){var c=lgEl(i);if(c)c.value=''});['.app','#tabs'].forEach(function(q){var e=document.querySelector(q);if(e)e.inert=false});LG_FALHAS=0;aplicaSessao();draw()}
+function entrar(u){var k=roleDoPerfil(u[1]);if(!k){lgMsg('Perfil do usuário inválido. Fale com o administrador.');return}SESSAO={nome:u[0],perfil:k};sessSalva(u[0]);role=k;LOGIN[k]=u[0];if(k=='tecnico')who=u[0];u[2]=1;u[3]=fmt();lgEl('role').value=k;cur=TB()[0][0];lgEl('login').classList.add('hide');['lg_u','lg_p','lg_c2'].forEach(function(i){var c=lgEl(i);if(c)c.value=''});['.app','#tabs'].forEach(function(q){var e=document.querySelector(q);if(e)e.inert=false});LG_FALHAS=0;aplicaSessao();draw()}
 // falhaLogin(): conta a tentativa errada; após 5 erros bloqueia novas tentativas por 30 s
 function falhaLogin(){LG_FALHAS++;lgEl('lg_p').value='';if(LG_FALHAS>=5){LG_FALHAS=0;LG_BLOQ=Date.now()+30000;lgMsg('Muitas tentativas. Aguarde 30 segundos.')}else lgMsg('Usuário ou senha incorretos.')}
 // tentarLogin(): valida os campos e confere a senha (comparando hash SHA-256, nunca o texto).
@@ -1284,7 +1284,7 @@ function tentarLogin(){var agora=Date.now();if(agora<LG_BLOQ){lgMsg('Muitas tent
 if(u&&!u[4]){if(lgEl('lg_c').classList.contains('hide')){lgEl('lg_c').classList.remove('hide');lgEl('lg_h').textContent='Primeiro acesso: crie sua senha.';lgEl('lg_b').textContent='Criar senha e entrar';lgMsg('Crie uma senha com no mínimo 6 caracteres e confirme.');lgEl('lg_c2').focus();return}if(pw.length<6){lgMsg('A senha precisa ter ao menos 6 caracteres.');return}if(pw!==lgEl('lg_c2').value){lgMsg('As senhas não conferem.');return}Promise.resolve(hashPw(pw)).then(function(h){u[4]=h;entrar(u)}).catch(function(e){reportErr('login',e);lgMsg('Não foi possível criar a senha. Tente novamente.')});return}
 Promise.resolve(hashPw(pw)).then(function(h){if(u&&u[4]===h)entrar(u);else falhaLogin()}).catch(function(e){reportErr('login',e);lgMsg('Não foi possível validar. Tente novamente.')})}
 lgEl('lg_f').addEventListener('submit',function(e){e.preventDefault();tentarLogin()});
-lgEl('lg_out').addEventListener('click',function(){abrirLogin()});
+lgEl('lg_out').addEventListener('click',function(){sessSalva('');abrirLogin()});
 /* ---------- PERFIL DO USUÁRIO LOGADO (ícone no topo): nome, senha, função e foto ---------- */
 // LP_FOTO: foto escolhida na janela de perfil (undefined = sem mudança, '' = remover, texto = nova foto)
 var LP_FOTO;
@@ -1327,7 +1327,14 @@ document.addEventListener('change',function(e){var t=e.target;if(t&&t.id=='lp_f'
 
 window.addEventListener('resize',safe(nav,'resize'));draw();
 // Começa na tela de login
-abrirLogin();
+// Sessão lembrada: guarda só o nome do usuário neste aparelho. Ao abrir o app, entra direto;
+// só sai ao tocar em Sair (no perfil). Espera os dados dos usuários carregarem antes de restaurar.
+var SESS_KEY='pcm_sessao';
+function sessSalva(n){try{if(n)localStorage.setItem(SESS_KEY,n);else localStorage.removeItem(SESS_KEY)}catch(e){}}
+function sessLida(){try{return localStorage.getItem(SESS_KEY)||''}catch(e){return ''}}
+function iniciaSessao(){abrirLogin();var n=sessLida();if(!n)return;var t=0;
+var tenta=function(){var u=achaUsuario(n);if(u&&u[4]){entrar(u);return}if(!u&&++t<25){setTimeout(tenta,200)}};tenta()}
+iniciaSessao();
 </script>
 <script src="config.js"></script><script src="nuvem.js"></script><script>if("serviceWorker"in navigator&&(location.protocol=="https:"||location.hostname=="localhost"))navigator.serviceWorker.register("sw.js").catch(function(){})</script></body>
 </html>
