@@ -1,0 +1,56 @@
+// Sincronização com o Supabase: uma tabela por assunto (ordens_servico, equipamentos, compras...). Grava só o que mudou e recebe as mudanças dos colegas em tempo real.
+(function(){
+var C=window.PCM_CONFIG||{};
+if(!C.url||!C.key||C.url.indexOf('COLE')>-1){console.warn('[PCM] Supabase não configurado: funcionando só neste aparelho.');return}
+var S=function(x){return x==null?null:String(x)},N=function(x){return +x||0},IDS=new WeakMap(),sb,last={},ready=false,saving=false,tmr=null,rd=null,badge,pend=[];
+var SPEC={US:{t:'usuarios',c:function(r){return{nome:S(r[0]),perfil:S(r[1]),online:N(r[2])}}},EQ:{t:'equipamentos',c:function(e){return{codigo:S(e.id),nome:S(e.n),situacao:S(e.s),setor:S(e.loc)}}},
+OS:{t:'ordens_servico',c:function(r){return{numero:S(r[0]),equipamento:S(r[1]),tipo:S(r[2]),prioridade:S(r[3]),tecnico:S(r[4]),status:S(r[5]),descricao:S(r[6]),aberta_em:S(r[10]),concluida_em:S(r[12])}}},
+PV:{t:'preventivas',c:function(r){return{equipamento:S(r[0]),tarefa:S(r[1]),frequencia:S(r[2]),proxima:S(r[3]),progresso:N(r[4])}}},
+CP:{t:'compras',c:function(r){return{sc:S(r[0]),peca:S(r[1]),motivo:S(r[2]),etapa:S(r[3]),fornecedor:S(r[5]),prazo:S(r[6])}}},
+PD:{t:'pedidos_peca',c:function(r){return{numero:S(r[0]),peca:S(r[1]),equipamento:S(r[2]),motivo:S(r[3]),quantidade:N(r[4]),tecnico:S(r[5]),situacao:S(r[6])}}},
+FN:{t:'fornecedores',c:function(r){return{nome:S(r[0]),cidade:S(r[1]),telefone:S(r[2])}}},PN:{t:'pecas',c:function(r){return{nome:S(r[0]),codigo:S(r[1]),estoque:N(r[2]),minimo:N(r[3])}}},
+ENDS:{t:'enderecos',c:function(x){return{rua:S(x.r),nivel:S(x.n),caixa:S(x.c)}}},CH:{t:'chat',c:function(m){return{de:S(m.de),para:S(m.para),texto:S(m.txt),em:S(m.at)}}}};
+var OBJT={LOCP:'locais_pecas',PFOTO:'fotos_pecas',PF:'perfis_app',SYS:'configuracoes',PERM:'configuracoes'},BYT={},TABS=['configuracoes','locais_pecas','fotos_pecas','perfis_app'];
+Object.keys(SPEC).forEach(function(n){BYT[SPEC[n].t]=n;TABS.push(SPEC[n].t)});
+var G=function(n){return window[n]},sp=function(k){var i=k.indexOf('|');return [k.slice(0,i),k.slice(i+1)]};
+function uid(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)}
+function idOf(it){var id=IDS.get(it);if(!id){id=uid();IDS.set(it,id)}return id}
+function st(t,c){if(!badge){badge=document.createElement('div');badge.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9998;font:12px system-ui;padding:3px 8px;border-radius:10px;background:#0009;color:#fff;pointer-events:none';document.body.appendChild(badge)}badge.textContent=t;badge.style.background=c||'#0009'}
+function items(){var o={},add=function(t,ch,sig,mk){o[t+'|'+ch]={sig:sig,mk:mk}};
+Object.keys(SPEC).forEach(function(n){var a=G(n),q=SPEC[n];if(!Array.isArray(a))return;a.forEach(function(it,i){if(it==null)return;var id=idOf(it);add(q.t,id,JSON.stringify([i,it]),function(){var r=q.c(it);r.chave=id;r.ordem=i;r.dados=it;return r})})});
+Object.keys(OBJT).forEach(function(n){var b=G(n);if(!b||typeof b!='object')return;Object.keys(b).forEach(function(k){var t=OBJT[n],ch=t=='configuracoes'?n+'.'+k:k,v=b[k]===undefined?null:b[k];add(t,ch,JSON.stringify(v),function(){return{chave:ch,dados:{v:v}}})})});
+add('configuracoes','META.seq',JSON.stringify(window.seq),function(){return{chave:'META.seq',dados:{v:window.seq}}});
+if(window.stk){try{stk().forEach(function(s,i){var c=String(s[1]);add('estoque',c,JSON.stringify(s),function(){return{chave:c,ordem:i,codigo:c,nome:S(s[0]),equipamentos:S(s[2]),quantidade:N(s[3]),minimo:N(s[4]),dados:s}})})}catch(e){}}
+return o}
+async function save(){if(!ready||saving)return;var cur=items(),up={},ks=[],del=[];
+Object.keys(cur).forEach(function(k){if(last[k]!==cur[k].sig){var p=sp(k);(up[p[0]]=up[p[0]]||[]).push(cur[k].mk());ks.push(k)}});
+Object.keys(last).forEach(function(k){if(!(k in cur))del.push(sp(k))});
+if(!ks.length&&!del.length)return;saving=true;st('☁ Salvando…');
+try{for(var t in up){for(var i=0;i<up[t].length;i+=50){var r=await sb.from(t).upsert(up[t].slice(i,i+50),{onConflict:'chave'});if(r.error)throw r.error}}
+for(var j=0;j<del.length;j++){var r2=await sb.from(del[j][0]).delete().eq('chave',del[j][1]);if(r2.error)throw r2.error}
+ks.forEach(function(k){last[k]=cur[k].sig});del.forEach(function(d){delete last[d[0]+'|'+d[1]]});st('☁ Sincronizado')}
+catch(e){console.error('[PCM] erro ao salvar',e);st('⚠ Sem conexão: tentando de novo','#a33')}finally{saving=false}}
+function objSet(n,k,v,t,ch,del){var b=G(n),key=t+'|'+ch;if(!b)return;if(del){delete b[k];delete last[key];return}if(JSON.stringify(b[k])!==JSON.stringify(v))b[k]=v;last[key]=JSON.stringify(v===undefined?null:v)}
+function aplica(t,r,del){if(t=='estoque')return;
+if(t=='configuracoes'){var i=r.chave.indexOf('.'),c=r.chave.slice(0,i),k=r.chave.slice(i+1);if(c=='META'){if(!del&&k=='seq'){window.seq=Math.max(+window.seq||1,+r.dados.v||1);last[t+'|'+r.chave]=JSON.stringify(+r.dados.v||1)}return}return objSet(c,k,del?undefined:r.dados.v,t,r.chave,del)}
+var on=Object.keys(OBJT).filter(function(n){return OBJT[n]==t})[0];if(on)return objSet(on,r.chave,del?undefined:r.dados.v,t,r.chave,del);
+var n=BYT[t];if(!n)return;var a=G(n),idx=-1,key=t+'|'+r.chave;a.forEach(function(it,j){if(it!=null&&IDS.get(it)===r.chave)idx=j});
+if(del){if(idx>-1)a.splice(idx,1);delete last[key];return}
+var it=r.dados;if(idx>-1){if(JSON.stringify(a[idx])!==JSON.stringify(it)){a[idx]=it;IDS.set(it,r.chave)}last[key]=JSON.stringify([idx,a[idx]])}else{var pos=Math.min(Math.max(+r.ordem||0,0),a.length);a.splice(pos,0,it);IDS.set(it,r.chave);last[key]=JSON.stringify([pos,it])}}
+function redesenha(){var t=((document.activeElement||{}).tagName||'');if(/INPUT|TEXTAREA|SELECT/.test(t)||document.getElementById('sgov')){rd=setTimeout(redesenha,3000);return}rd=null;window.draw(1)}
+function agendaRd(){if(!rd)rd=setTimeout(redesenha,400)}
+async function carrega(){var dados={},total=0;
+for(var i=0;i<TABS.length;i++){var t=TABS[i],all=[],from=0;for(;;){var r=await sb.from(t).select('chave,ordem,dados').range(from,from+999);if(r.error)throw r.error;all=all.concat(r.data);if(r.data.length<1000)break;from+=1000}dados[t]=all;total+=all.length}
+if(total){Object.keys(SPEC).forEach(function(n){var a=G(n);a.length=0;dados[SPEC[n].t].sort(function(x,y){return x.ordem-y.ordem}).forEach(function(r){a.push(r.dados);IDS.set(r.dados,r.chave)})});
+TABS.forEach(function(t){if(!BYT[t])dados[t].forEach(function(r){aplica(t,r,false)})});
+if(!G('US').length)G('US').push(['Dev','Dev',0]);last=items();Object.keys(last).forEach(function(k){if(k.indexOf('estoque|')==0)delete last[k]})}else last={};
+if(window.movSnap)window.MS=window.movSnap();ready=true;pend.splice(0).forEach(function(e){aplica(e[0],e[1],e[2])});window.draw(1);save()}
+function tempoReal(){var ch=sb.channel('pcm');TABS.forEach(function(t){ch=ch.on('postgres_changes',{event:'*',schema:'public',table:t},function(p){var d=p.eventType=='DELETE',r=d?p.old:p.new;if(!r||r.chave===undefined)return;if(!ready){pend.push([t,r,d]);return}aplica(t,r,d);agendaRd()})});ch.subscribe()}
+async function inicia(){try{st('☁ Carregando…');tempoReal();await carrega();setInterval(save,5000);var d0=window.draw;window.draw=function(){var r=d0.apply(this,arguments);if(!tmr)tmr=setTimeout(function(){tmr=null;save()},700);return r};st('☁ Sincronizado')}catch(e){console.error('[PCM] erro ao carregar',e);st('⚠ Não foi possível carregar da nuvem','#a33');alert('Não foi possível carregar os dados da nuvem. Confira a internet e a configuração e recarregue a página.')}}
+function tela(){var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:10001;background:var(--bg,#eef1f3);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,sans-serif';
+ov.innerHTML='<form id="nv_f" style="background:var(--surf,#fff);color:var(--ink,#14232c);border:1px solid var(--line,#d9dfe3);border-radius:14px;padding:20px;display:grid;gap:10px;width:100%;max-width:360px"><b style="font-size:20px">PCM Manutenção</b><small style="color:var(--mute,#5b6b75)">Conexão com a nuvem da empresa</small><input class="inp" id="nv_e" type="email" placeholder="E-mail da empresa" autocomplete="username" required><input class="inp" id="nv_p" type="password" placeholder="Senha" autocomplete="current-password" required><button class="btn" id="nv_b" type="submit" style="margin:0">Conectar</button><small id="nv_m" style="color:var(--red,#c93c3c);min-height:1em"></small></form>';
+document.body.appendChild(ov);var f=ov.querySelector('#nv_f'),m=ov.querySelector('#nv_m');
+f.addEventListener('submit',async function(e){e.preventDefault();m.textContent='';var r=await sb.auth.signInWithPassword({email:ov.querySelector('#nv_e').value.trim(),password:ov.querySelector('#nv_p').value});if(r.error){m.textContent='E-mail ou senha incorretos.';return}ov.remove();inicia()})}
+function arranca(){sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true}});sb.auth.getSession().then(function(r){if(r.data&&r.data.session)inicia();else tela()})}
+var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';s.onload=arranca;s.onerror=function(){alert('Sem internet: não foi possível carregar a conexão com a nuvem.')};document.head.appendChild(s);
+})();
