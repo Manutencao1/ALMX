@@ -38,6 +38,7 @@ button{font:inherit;cursor:pointer}
 .syncst.busy svg{animation:syncSpin 1s linear infinite}
 @keyframes syncSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.syncst.busy svg{animation:none}}
+@media (max-width:860px){.syncst{display:none!important}}
 /* Usuários: efeito ONLINE / OFFLINE */
 .st{display:inline-flex;align-items:center;gap:7px;padding:3px 12px 3px 10px;border-radius:20px;font-size:12px;font-weight:700;letter-spacing:.07em;line-height:1.5;white-space:nowrap;transition:background .3s,color .3s,transform .15s,box-shadow .3s}
 .st i{position:relative;display:inline-block;width:9px;height:9px;border-radius:50%;box-sizing:border-box;flex:none}
