@@ -15,6 +15,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 Barlow,system-ui,sans-serif}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--brand);z-index:10}
+html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;margin:0;letter-spacing:.01em}
 button{font:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
@@ -30,6 +31,13 @@ button{font:inherit;cursor:pointer}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ADE9A;margin-right:6px;animation:p 2s infinite}
 @keyframes p{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.dot{animation:none}}
+/* Indicador de sincronização (topo direito) */
+.syncst{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);white-space:nowrap}
+.syncst svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.syncst.ok{color:var(--green)}.syncst.busy{color:var(--amber)}.syncst.off{color:var(--red)}
+.syncst.busy svg{animation:syncSpin 1s linear infinite}
+@keyframes syncSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.syncst.busy svg{animation:none}}
 /* Usuários: efeito ONLINE / OFFLINE */
 .st{display:inline-flex;align-items:center;gap:7px;padding:3px 12px 3px 10px;border-radius:20px;font-size:12px;font-weight:700;letter-spacing:.07em;line-height:1.5;white-space:nowrap;transition:background .3s,color .3s,transform .15s,box-shadow .3s}
 .st i{position:relative;display:inline-block;width:9px;height:9px;border-radius:50%;box-sizing:border-box;flex:none}
@@ -234,6 +242,7 @@ th.acx{z-index:1}
   <div class="top">
    <h1 id="ttl">Painel</h1>
    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <span class="syncst ok" id="syncst" role="status" aria-live="polite" title="Sincronizado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a5 5 0 01-.9-9.9A6 6 0 0118 9.5 4 4 0 0117 18z"/><path d="M9 13l2 2 4-4"/></svg><span id="syncTxt">Sincronizado</span></span>
     <label style="display:flex;align-items:center;gap:8px;color:var(--mute)">Entrar como <select id="role" class="sel"></select></label>
     <label id="whol" class="hide" style="display:flex;align-items:center;gap:8px;color:var(--mute)">Eletromecânico <select id="who" class="sel"></select></label>
     <button class="bell" id="bell" aria-label="Notificações" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15zM10 21a2 2 0 004 0"/></svg><span class="badge hide" id="bc"></span></button>
@@ -1327,13 +1336,19 @@ document.addEventListener('change',function(e){var t=e.target;if(t&&t.id=='lp_f'
 
 window.addEventListener('resize',safe(nav,'resize'));draw();
 // Começa na tela de login
+// Indicador de sincronização. pcmSetSync('ok' | 'busy' | 'off') muda o ícone; sem nuvem, segue a conexão do aparelho.
+var SYNC_TXT={ok:'Sincronizado',busy:'Sincronizando…',off:'Sem conexão'};
+function setSync(st){var b=document.getElementById('syncst');if(!b)return;if(!SYNC_TXT[st])st='ok';b.className='syncst '+st;b.title=SYNC_TXT[st];var t=document.getElementById('syncTxt');if(t)t.textContent=SYNC_TXT[st]}
+window.pcmSetSync=setSync;
+function syncConexao(){setSync(navigator.onLine?'ok':'off')}
+window.addEventListener('online',syncConexao);window.addEventListener('offline',syncConexao);syncConexao();
 // Sessão lembrada: guarda só o nome do usuário neste aparelho. Ao abrir o app, entra direto;
 // só sai ao tocar em Sair (no perfil). Espera os dados dos usuários carregarem antes de restaurar.
 var SESS_KEY='pcm_sessao';
 function sessSalva(n){try{if(n)localStorage.setItem(SESS_KEY,n);else localStorage.removeItem(SESS_KEY)}catch(e){}}
 function sessLida(){try{return localStorage.getItem(SESS_KEY)||''}catch(e){return ''}}
 function iniciaSessao(){abrirLogin();var n=sessLida();if(!n)return;var t=0;
-var tenta=function(){var u=achaUsuario(n);if(u&&u[4]){entrar(u);return}if(!u&&++t<25){setTimeout(tenta,200)}};tenta()}
+var tenta=function(){var u=achaUsuario(n);if(u&&u[4]){entrar(u);return}if(!u&&++t<150){setTimeout(tenta,200)}};tenta()}
 iniciaSessao();
 </script>
 <script src="config.js"></script><script src="nuvem.js"></script><script>if("serviceWorker"in navigator&&(location.protocol=="https:"||location.hostname=="localhost"))navigator.serviceWorker.register("sw.js").catch(function(){})</script></body>
