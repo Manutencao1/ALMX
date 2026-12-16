@@ -1,6 +1,7 @@
 // Sincronização com o Supabase: uma tabela por assunto. As fotos (base64) vão para o Storage (bucket "fotos");
 // o banco guarda só a referência "sto:f/<hash>.jpg". Na tela, as fotos continuam como antes.
 (function(){
+window.pcmFoto=function(ref){return baixaFoto(ref)};
 var C=window.PCM_CONFIG||{};
 if(!C.url||!C.key||C.url.indexOf('COLE')>-1){console.warn('[PCM] Supabase não configurado: funcionando só neste aparelho.');return}
 var S=function(x){return x==null?null:String(x)},N=function(x){return +x||0},IDS=new WeakMap(),sb,last={},ready=false,saving=false,tmr=null,rd=null,badge,pend=[];
@@ -17,7 +18,7 @@ Object.keys(SPEC).forEach(function(n){BYT[SPEC[n].t]=n;TABS.push(SPEC[n].t)});
 var G=function(n){return window[n]},sp=function(k){var i=k.indexOf('|');return [k.slice(0,i),k.slice(i+1)]};
 function uid(){return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)}
 function idOf(it){var id=IDS.get(it);if(!id){id=uid();IDS.set(it,id)}return id}
-function st(t,c){if(!badge){badge=document.createElement('div');badge.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9998;font:12px system-ui;padding:3px 8px;border-radius:10px;background:#0009;color:#fff;pointer-events:none';document.body.appendChild(badge)}badge.textContent=t;badge.style.background=c||'#0009'}
+function st(t,c){var m=/^⚠/.test(t)?'off':/Salvando|Carregando/.test(t)?'busy':'ok';if(!document.getElementById('pcm-show-sync')){var hs=document.createElement('style');hs.id='pcm-show-sync';hs.textContent='#syncst{display:inline-flex!important;cursor:pointer}#syncst #syncTxt{display:none}#syncst:hover #syncTxt,#syncst:focus #syncTxt,#syncst:active #syncTxt,#syncst.show #syncTxt{display:inline}';document.head.appendChild(hs)}if(window.pcmSetSync)window.pcmSetSync(m);var e=document.getElementById('syncst');if(e){e.removeAttribute('title');e.setAttribute('tabindex','0');if(!e.dataset.tap){e.dataset.tap=1;e.addEventListener('click',function(){e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('show')},2500)})}}}
 
 /* ---------- FOTOS NO STORAGE ---------- */
 // hashOf(): impressão digital da foto (SHA-256); se o navegador não tiver crypto.subtle, usa um hash simples
@@ -102,11 +103,11 @@ if(!G('US').length)G('US').push(['Dev','Dev',0]);last=sigs();Object.keys(last).f
 // Migração: itens que ainda têm foto em base64 no banco são reenviados, e a foto vai para o Storage
 Object.keys(last).forEach(function(k){if(last[k].indexOf('data:image/')>-1)delete last[k]})}
 else{last={};if(!G('US').length)G('US').push(['Dev','Dev',0])}
-if(window.movSnap)window.MS=window.movSnap();ready=true;pend.splice(0).forEach(function(e){aplica(e[0],e[1],e[2])});window.draw(1);save()}
+if(window.movSnap)window.MS=window.movSnap();ready=true;window.PCM_CLOUD_PENDING=false;pend.splice(0).forEach(function(e){aplica(e[0],e[1],e[2])});window.draw(1);save()}
 
 function tempoReal(){var ch=sb.channel('pcm');TABS.forEach(function(t){ch=ch.on('postgres_changes',{event:'*',schema:'public',table:t},async function(p){try{var d=p.eventType=='DELETE',r=d?p.old:p.new;if(!r||r.chave===undefined)return;if(!d)r.dados=await des(r.dados);if(!ready){pend.push([t,r,d]);return}aplica(t,r,d);agendaRd()}catch(e){console.error('[PCM] erro na atualização em tempo real',e)}})});ch.subscribe()}
-async function inicia(){try{st('☁ Carregando…');tempoReal();await carrega();setInterval(save,5000);var d0=window.draw;window.draw=function(){var r=d0.apply(this,arguments);if(!tmr)tmr=setTimeout(function(){tmr=null;save()},700);return r};st('☁ Sincronizado')}catch(e){console.error('[PCM] erro ao carregar',e);st('⚠ Não foi possível carregar da nuvem','#a33');alert('Não foi possível carregar os dados da nuvem: '+(e&&(e.message||e.details)||e)+'\n\nConfira a internet, se o script supabase-schema.sql foi rodado e se a chave em config.js é a publishable/anon do projeto.')}}
+async function inicia(){try{st('☁ Carregando…');tempoReal();await carrega();setInterval(save,5000);var d0=window.draw;window.draw=function(){var r=d0.apply(this,arguments);if(!tmr)tmr=setTimeout(function(){tmr=null;save()},700);return r};st('☁ Sincronizado')}catch(e){console.error('[PCM] erro ao carregar',e);window.PCM_CLOUD_PENDING=false;st('⚠ Não foi possível carregar da nuvem','#a33');alert('Não foi possível carregar os dados da nuvem: '+(e&&(e.message||e.details)||e)+'\n\nConfira a internet, se o script supabase-schema.sql foi rodado e se a chave em config.js é a publishable/anon do projeto.')}}
 
 function arranca(){sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:false}});inicia()}
-var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';s.onload=arranca;s.onerror=function(){alert('Sem internet: não foi possível carregar a conexão com a nuvem.')};document.head.appendChild(s);
+window.PCM_CLOUD_PENDING=true;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';s.onload=arranca;s.onerror=function(){alert('Sem internet: não foi possível carregar a conexão com a nuvem.')};document.head.appendChild(s);
 })();
