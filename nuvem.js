@@ -93,10 +93,10 @@ var it=r.dados;if(idx>-1){if(JSON.stringify(a[idx])!==JSON.stringify(it)){a[idx]
 function redesenha(){var t=((document.activeElement||{}).tagName||'');if(/INPUT|TEXTAREA|SELECT/.test(t)||document.getElementById('sgov')){rd=setTimeout(redesenha,3000);return}rd=null;window.draw(1)}
 function agendaRd(){if(!rd)rd=setTimeout(redesenha,400)}
 
+async function baixaTab(t){var all=[],from=0;for(;;){var r=await sb.from(t).select('chave,ordem,dados').range(from,from+999);if(r.error)throw r.error;all=all.concat(r.data);if(r.data.length<1000)break;from+=1000}await Promise.all(all.map(async function(x){x.dados=await des(x.dados)}));return all}
 async function carrega(){var dados={},total=0;
-for(var i=0;i<TABS.length;i++){var t=TABS[i],all=[],from=0;for(;;){var r=await sb.from(t).select('chave,ordem,dados').range(from,from+999);if(r.error)throw r.error;all=all.concat(r.data);if(r.data.length<1000)break;from+=1000}
-  await Promise.all(all.map(async function(x){x.dados=await des(x.dados)}));
-  dados[t]=all;total+=all.length}
+// busca todas as tabelas ao mesmo tempo (antes eram uma por vez)
+var res=await Promise.all(TABS.map(baixaTab));TABS.forEach(function(t,i){dados[t]=res[i];total+=res[i].length});
 if(total){Object.keys(SPEC).forEach(function(n){var a=G(n);a.length=0;dados[SPEC[n].t].sort(function(x,y){return x.ordem-y.ordem}).forEach(function(r){a.push(r.dados);IDS.set(r.dados,r.chave)})});
 TABS.forEach(function(t){if(!BYT[t])dados[t].forEach(function(r){aplica(t,r,false)})});
 if(!G('US').length)G('US').push(['Dev','Dev',0]);last=sigs();Object.keys(last).forEach(function(k){if(k.indexOf('estoque|')==0)delete last[k]});

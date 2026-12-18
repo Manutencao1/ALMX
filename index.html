@@ -18,9 +18,19 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;margin:0;letter-spacing:.01em}
 button{font:inherit;cursor:pointer}
+/* Esconde o botão de mostrar senha do próprio navegador (fica só o do app) */
+input::-ms-reveal,input::-ms-clear{display:none!important}
+input::-webkit-contacts-auto-fill-button,input::-webkit-credentials-auto-fill-button{visibility:hidden;display:none!important;pointer-events:none}
 :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+/* Transição suave ao trocar de tela */
+@keyframes pgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#pcm.pg-enter{animation:pgIn .34s cubic-bezier(.2,.7,.2,1) both}
+@media (prefers-reduced-motion:reduce){#pcm.pg-enter{animation:none}}
 .side{background:var(--brand);color:#E7EEF1;padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+.side-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:6px;scrollbar-width:none;overscroll-behavior:contain}
+.side-scroll::-webkit-scrollbar{display:none}
+.side-scroll>*{flex-shrink:0}
 .logo{display:flex;align-items:center;gap:10px;padding:0 8px 18px;font:700 22px "Barlow Condensed";}
 .logo i{width:30px;height:30px;background:var(--amber);border-radius:6px;display:grid;place-items:center;color:var(--amber-ink);font-style:normal;font-size:18px}
 .nav{background:none;border:0;color:#B9CBD3;text-align:left;padding:10px 12px;border-radius:8px;display:flex;gap:10px;align-items:center;width:100%}
@@ -28,6 +38,33 @@ button{font:inherit;cursor:pointer}
 .nav[aria-current=page]{background:var(--amber);color:var(--amber-ink);font-weight:600}
 .nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .live{margin-top:auto;font-size:13px;color:#B9CBD3;padding:8px}
+@media (min-width:861px){
+/* Menu lateral recolhido: só ícones; expande com o mouse ou ao tocar em um item */
+.app:has(>.side.mini){grid-template-columns:76px 1fr;transition:grid-template-columns .4s cubic-bezier(.22,.8,.24,1)}
+.side{width:232px;transition:width .4s cubic-bezier(.22,.8,.24,1),padding .4s cubic-bezier(.22,.8,.24,1),box-shadow .4s ease}
+.side.mini{width:76px;padding:20px 8px;transition-delay:.12s}
+.side.mini:hover,.side.mini.peek{width:232px;padding:20px 14px;z-index:30;box-shadow:8px 0 28px rgba(0,0,0,.28);transition-delay:0s}
+.lbl{display:inline-block;overflow:hidden;white-space:nowrap;max-width:200px;vertical-align:middle;transition:opacity .25s ease,max-width .4s cubic-bezier(.22,.8,.24,1)}
+.side.mini .lbl{max-width:0;opacity:0;transition-delay:0s}
+.side.mini:hover .lbl,.side.mini.peek .lbl{max-width:200px;opacity:1;transition-delay:.1s}
+.side.mini .live{display:block;opacity:0;visibility:hidden;transform:translateX(-8px);transition:opacity .2s ease,transform .2s ease,visibility 0s .2s}
+.side.mini:hover .live,.side.mini.peek .live{opacity:1;visibility:visible;transform:none;transition:opacity .3s ease .12s,transform .4s cubic-bezier(.22,.8,.24,1) .12s,visibility 0s .12s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.side.mini .nav{justify-content:flex-start;padding:10px 0 10px 20px;position:relative;gap:0;transition:padding .4s cubic-bezier(.22,.8,.24,1),background .2s}
+.side.mini:hover .nav,.side.mini.peek .nav{padding:10px 12px;gap:10px}
+.side.mini .nav:not(:has(svg)){display:none}
+.side.mini .badge{position:absolute;top:2px;right:6px;margin:0;padding:0 4px;font-size:10px}
+.side.mini .logo{justify-content:flex-start;padding:0 0 14px 15px;transition:padding .4s cubic-bezier(.22,.8,.24,1)}
+.side.mini:hover .logo,.side.mini.peek .logo{padding:0 8px 18px}
+@keyframes navSel{0%{transform:translateX(-8px);opacity:0}55%{transform:translateX(3px);opacity:1}100%{transform:none}}
+@keyframes icoPop{0%{transform:scale(.55) rotate(-12deg)}60%{transform:scale(1.15) rotate(3deg)}100%{transform:none}}
+.side .nav[data-anim]{animation:navSel .45s cubic-bezier(.22,.8,.24,1) both}
+.side .nav[data-anim] svg{animation:icoPop .5s cubic-bezier(.22,.8,.24,1) both}
+@media (prefers-reduced-motion:reduce){.side .nav[data-anim],.side .nav[data-anim] svg{animation:none}}
+.sidetg{position:absolute;top:26px;right:-11px;z-index:40;width:22px;height:22px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surf);color:var(--mute);box-shadow:0 1px 4px rgba(0,0,0,.18);transition:background .2s,color .2s}
+.sidetg:hover{background:var(--brand2);color:#fff}
+.sidetg svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ADE9A;margin-right:6px;animation:p 2s infinite}
 @keyframes p{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.dot{animation:none}}
@@ -298,6 +335,11 @@ th.acx{z-index:1}
 /* Tela de login */
 #login{position:fixed;inset:0;z-index:1000;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
 .lgbox{width:100%;max-width:380px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:26px 24px;display:grid;gap:14px;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+#pcm-load{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:var(--bg)}
+.pl-box{display:grid;justify-items:center;gap:14px;color:var(--mute);font:600 15px Barlow,system-ui,sans-serif}
+.pl-spin{width:40px;height:40px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--amber);animation:plSpin .8s linear infinite}
+@keyframes plSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.pl-spin{animation-duration:2.4s}}
 .lgbox .logo{padding:0;color:var(--ink);justify-content:center;font-size:26px}
 .lgbox label{display:grid;gap:6px;color:var(--mute);font-size:14px}
 .lgbox .btn{width:100%;padding:11px 16px}
@@ -335,7 +377,7 @@ th.acx{z-index:1}
   <label>Senha<span style="position:relative;display:block"><input class="inp" id="lg_p" name="password" type="password" autocomplete="current-password" maxlength="100" style="width:100%;padding-right:78px"><button type="button" class="pwtog" data-pwt="lg_p" aria-label="Mostrar senha" aria-pressed="false" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--brand2);cursor:pointer;padding:6px 8px;margin:0;display:flex;align-items:center"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
   <label id="lg_c" class="hide">Confirmar senha<span style="position:relative;display:block"><input class="inp" id="lg_c2" type="password" autocomplete="new-password" maxlength="100" style="width:100%;padding-right:78px"><button type="button" class="pwtog" data-pwt="lg_c2" aria-label="Mostrar senha" aria-pressed="false" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--brand2);cursor:pointer;padding:6px 8px;margin:0;display:flex;align-items:center"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
   <div class="lgmsg" id="lg_msg" role="alert"></div>
-  <button class="btn" id="lg_b" type="submit">Entrar</button>
+  <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);cursor:pointer;margin:2px 0 10px"><input type="checkbox" id="lg_keep" checked style="width:16px;height:16px;margin:0;accent-color:var(--brand2)"> Manter logado neste aparelho</label><button class="btn" id="lg_b" type="submit">Entrar</button>
  <p style="margin:14px 0 0;text-align:center;color:var(--mute);font-size:13px;line-height:1.4">Desenvolvido por <b style="color:var(--ink)">André Nascimento</b></p>
  </form>
 </div>
@@ -572,7 +614,7 @@ function npan(){if(['pcm','lider','dev'].indexOf(role)<0||!NP.length)return '';r
 // histo: Mostra serviços anteriores finalizados do mesmo equipamento.
 function histo(eq,n){if(eq==SEMEQ)return '';var h=byG('fin').filter(function(r){return r[1]==eq&&r[0]!=n});if(!h.length)return '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px;color:var(--mute)">Nenhuma manutenção anterior neste equipamento.</div>';return '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:grid;gap:6px"><b style="font-size:14px">Histórico do equipamento ('+h.length+')</b><small style="color:var(--mute)">Última: '+h[0][12].slice(0,10)+' por '+esc(h[0][4])+'</small><div style="display:grid;gap:6px;max-height:260px;overflow-y:auto;padding-right:4px">'+h.map(function(r){return '<button class="btn ghost" data-hd="'+r[0]+'" style="margin:0;text-align:left;display:grid;gap:2px"><span><b>'+r[0]+'</b> · '+r[12].slice(0,10)+'</span><small style="color:var(--mute)">Eletromecânico: '+esc(r[4])+'</small></button>'}).join('')+'</div></div>'}
 // fbox: Caixa de foto com botão para enviar ou trocar a imagem.
-function fbox(r,i,k,t){return '<div>'+(r[k]?'<img src="'+r[k]+'" alt="Foto '+t+'" style="width:100%;height:100px;object-fit:cover;border-radius:8px">':'')+'<label class="btn ghost" style="display:block;text-align:center;cursor:pointer;margin-top:'+(r[k]?6:0)+'px;padding:9px 4px;font-size:13px">📷 '+(r[k]?'Trocar ':'')+t+'<input type="file" accept="image/*" capture="environment" hidden data-oi="'+i+'" data-ph="'+(k)+'"></label></div>'}
+function fbox(r,i,k,t){var bt='display:block;text-align:center;cursor:pointer;margin:0;padding:9px 4px;font-size:13px';return '<div>'+(r[k]?'<img src="'+r[k]+'" alt="Foto '+t+'" style="width:100%;height:100px;object-fit:cover;border-radius:8px">':'')+'<div style="font-size:13px;color:var(--mute);margin:'+(r[k]?6:0)+'px 0 4px">'+t+'</div>'+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+'<label class="btn ghost" style="'+bt+'">📷 Câmera<input type="file" accept="image/*" capture="environment" hidden data-oi="'+i+'" data-ph="'+k+'"></label>'+'<label class="btn ghost" style="'+bt+'">🖼 Galeria<input type="file" accept="image/*" hidden data-oi="'+i+'" data-ph="'+k+'"></label>'+'</div></div>'}
 // tecCard: Cartão de uma OS na visão do eletromecânico (celular), com botões conforme o status.
 function tecCard(r,g){var i=OS.indexOf(r),a='';
 if(g=='nao')a=(!r[4]?'<p style="margin:8px 0 0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--amber) 22%,transparent);font-size:13.5px">🙋 Ordem aberta para todos. Quem aceitar primeiro fica responsável por ela.</p>':'')+'<button class="btn" data-a="'+i+'">'+(!r[4]?'Quero fazer esta ordem':'Aceitar ordem')+'</button>';
@@ -1481,10 +1523,12 @@ var role='pcm',cur='painel';window.sel=0;(function(){['dev','pcm','compradora'].
 // histGrp: Grupo de menu do histórico de compras.
 function histGrp(){var open=HOPEN||cur=='historico';return '<div class="navgrp"><button class="nav" data-hg="1" aria-expanded="'+open+'" style="padding-left:34px;font-size:14px"><span aria-hidden="true">'+(open?'▾':'▸')+'</span> Histórico</button>'+(open?'<button class="nav" data-t="historico"'+(cur=='historico'?' aria-current="page"':'')+' style="padding-left:52px;font-size:13px">Histórico de compras</button>':'')+'</div>'}
 // nav: Monta o menu lateral e as abas inferiores conforme o perfil.
-function nav(){var h=TB().map(function(t){return '<button class="nav" data-t="'+t[0]+'"'+(t[0]==cur?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICO[t[0]]+'</svg>'+(window.innerWidth<860?t[1].split(' ')[0]:t[1])+(t[0]=='minhas'&&NT.filter(function(n){return n.to==who&&!n.r}).length?'<span class="badge">'+NT.filter(function(n){return n.to==who&&!n.r}).length+'</span>':'')+'</button>'}).join('');
- document.getElementById('tabs').innerHTML=h;var s=document.getElementById('side');s.innerHTML='<div class="logo"><i>⚙</i>PCM Manutenção</div>'+h+'<div class="live"><span class="dot"></span>Tempo real: 3 eletromecânicos online</div>'}
+var SIDE_MINI=false;try{SIDE_MINI=localStorage.getItem('pcm_menu_mini')==='1'}catch(e){}
+var PEEK=false,peekT=null,SEL_ANIM_TAB=null,selT=null;
+function nav(){var h=TB().map(function(t){return '<button class="nav" data-t="'+t[0]+'"'+(t[0]==cur?' aria-current="page"':'')+(SIDE_MINI?' title="'+t[1]+'"':'')+(t[0]==cur&&SEL_ANIM_TAB===cur?' data-anim="1"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICO[t[0]]+'</svg><span class="lbl">'+(window.innerWidth<860?t[1].split(' ')[0]:t[1])+'</span>'+(t[0]=='minhas'&&NT.filter(function(n){return n.to==who&&!n.r}).length?'<span class="badge">'+NT.filter(function(n){return n.to==who&&!n.r}).length+'</span>':'')+'</button>'}).join('');
+ document.getElementById('tabs').innerHTML=h;var s=document.getElementById('side');s.className='side'+(SIDE_MINI?' mini':'')+(PEEK?' peek':'');var lab=SIDE_MINI?'Expandir menu':'Recolher menu';s.innerHTML='<div class="logo"><i>⚙</i><span class="lbl">PCM Manutenção</span><button class="sidetg" id="side_tg" type="button" aria-label="'+lab+'" title="'+lab+'" aria-expanded="'+(!SIDE_MINI)+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+(SIDE_MINI?'<path d="M9 6l6 6-6 6"/>':'<path d="M15 6l-6 6 6 6"/>')+'</svg></button></div>'+'<div class="side-scroll">'+h+'</div>'}
 // draw0: Redesenha a tela inteira (título, conteúdo, notificações).
-var LASTCUR;function draw0(){marcaOn(quemLogado());nav();var tabAtual=TB().filter(function(t){return t[0]==cur})[0];if(!tabAtual){var tk=TB();cur=tk.length?tk[0][0]:'painel';tabAtual=tk[0]}document.getElementById('ttl').textContent=tabAtual?tabAtual[1]:'Painel';document.getElementById('nova').classList.toggle('hide',!ROLES[role].nova);if(typeof V[cur]!=='function'){cur='painel'}document.getElementById('pcm').innerHTML='<p style="color:var(--mute);margin:-8px 0 14px">Perfil '+ROLES[role].n+': '+ROLES[role].d+'</p>'+V[cur]();if(cur!==LASTCUR){LASTCUR=cur;window.scrollTo({top:0,left:0,behavior:'instant'});var tb0=document.querySelector('.phone .bd');if(tb0)tb0.scrollTop=0}}
+var LASTCUR;function draw0(){marcaOn(quemLogado());nav();var tabAtual=TB().filter(function(t){return t[0]==cur})[0];if(!tabAtual){var tk=TB();cur=tk.length?tk[0][0]:'painel';tabAtual=tk[0]}document.getElementById('ttl').textContent=tabAtual?tabAtual[1]:'Painel';document.getElementById('nova').classList.toggle('hide',!ROLES[role].nova);if(typeof V[cur]!=='function'){cur='painel'}document.getElementById('pcm').innerHTML='<p style="color:var(--mute);margin:-8px 0 14px">Perfil '+ROLES[role].n+': '+ROLES[role].d+'</p>'+V[cur]();if(cur!==LASTCUR){LASTCUR=cur;var pc=document.getElementById('pcm');if(pc){pc.classList.remove('pg-enter');void pc.offsetWidth;pc.classList.add('pg-enter')}window.scrollTo({top:0,left:0,behavior:'instant'});var tb0=document.querySelector('.phone .bd');if(tb0)tb0.scrollTop=0}}
 /* ---------- EVENTOS (delegados no documento) ---------- */
 // Clique em aba (data-t) ou item de lista de equipamentos (data-i)
 document.addEventListener('click',function(e){var b=e.target.closest('[data-t]');if(b){cur=b.dataset.t;draw();return}b=e.target.closest('[data-i]');if(b&&b.tagName=='BUTTON'&&b.closest('.eqlist')){window.sel=+b.dataset.i;draw()}});
@@ -1650,7 +1694,7 @@ function aplicaSessao(){var w=lgEl('lg_who');if(!w)return;w.innerHTML=SESSAO?av(
 // trocaConta(u): o Dev entra na conta escolhida (só ele pode; a sessão lembrada continua sendo a dele)
 function trocaConta(u){var k=roleDoPerfil(u[1]);if(!DEVNOME||!k)return;SESSAO={nome:u[0],perfil:k};role=k;LOGIN[k]=u[0];if(k=='tecnico')who=u[0];cur=TB()[0][0];aplicaSessao();draw(1)}
 // entrar(u): libera o app com o perfil do usuário validado
-function entrar(u){var k=roleDoPerfil(u[1]);if(!k){lgMsg('Perfil do usuário inválido. Fale com o administrador.');return}SESSAO={nome:u[0],perfil:k};if(k=='dev')DEVNOME=u[0];sessSalva(u[0]);role=k;LOGIN[k]=u[0];if(k=='tecnico')who=u[0];u[2]=1;u[3]=fmt();lgEl('role').value=k;cur=TB()[0][0];lgEl('login').classList.add('hide');['lg_u','lg_p','lg_c2'].forEach(function(i){var c=lgEl(i);if(c)c.value=''});['.app','#tabs'].forEach(function(q){var e=document.querySelector(q);if(e)e.inert=false});LG_FALHAS=0;aplicaSessao();draw()}
+function entrar(u){var k=roleDoPerfil(u[1]);if(!k){lgMsg('Perfil do usuário inválido. Fale com o administrador.');return}SESSAO={nome:u[0],perfil:k};if(k=='dev')DEVNOME=u[0];var kp=document.getElementById('lg_keep');sessSalva(!kp||kp.checked?u[0]:'');role=k;LOGIN[k]=u[0];if(k=='tecnico')who=u[0];u[2]=1;u[3]=fmt();lgEl('role').value=k;cur=TB()[0][0];lgEl('login').classList.add('hide');['lg_u','lg_p','lg_c2'].forEach(function(i){var c=lgEl(i);if(c)c.value=''});['.app','#tabs'].forEach(function(q){var e=document.querySelector(q);if(e)e.inert=false});LG_FALHAS=0;aplicaSessao();draw()}
 // falhaLogin(): conta a tentativa errada; após 5 erros bloqueia novas tentativas por 30 s
 function falhaLogin(){LG_FALHAS++;lgEl('lg_p').value='';if(LG_FALHAS>=5){LG_FALHAS=0;LG_BLOQ=Date.now()+30000;lgMsg('Muitas tentativas. Aguarde 30 segundos.')}else lgMsg('Usuário ou senha incorretos.')}
 // tentarLogin(): valida os campos e confere a senha (comparando hash SHA-256, nunca o texto).
@@ -1704,6 +1748,9 @@ document.addEventListener('change',function(e){var t=e.target;if(t&&t.id=='lp_f'
 document.addEventListener('focusin',function(e){var t=e.target;if(!t||t.tagName!='INPUT')return;if(t.type=='number'&&(t.id=='sks_q'||t.id=='sc_q'||t.dataset.pq!==undefined)){if(!t.dataset.tc){t.dataset.tc='1';t.value=''}return}if(/^(number|text|tel)$/.test(t.type)&&/^0([.,]0+)?$/.test(String(t.value).trim())){t.value='';return}if(t.type=='number'){setTimeout(function(){try{t.select()}catch(x){}},0)}},true);
 // Inicialização: ajusta o menu ao redimensionar e desenha a primeira tela
 
+document.addEventListener('click',function(e){var g=e.target.closest?e.target.closest('#side_tg'):null;if(!g)return;SIDE_MINI=!SIDE_MINI;try{localStorage.setItem('pcm_menu_mini',SIDE_MINI?'1':'0')}catch(x){}nav()});
+document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('.side.mini [data-t]'):null;if(!b)return;PEEK=true;clearTimeout(peekT);setTimeout(nav,0);peekT=setTimeout(function(){PEEK=false;nav()},2400)});
+document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('#side [data-t]'):null;if(!b)return;SEL_ANIM_TAB=b.dataset.t;clearTimeout(selT);selT=setTimeout(function(){SEL_ANIM_TAB=null},700);nav()});
 window.addEventListener('resize',safe(nav,'resize'));draw();
 // Começa na tela de login
 // Indicador de sincronização. pcmSetSync('ok' | 'busy' | 'off') muda o ícone; sem nuvem, segue a conexão do aparelho.
@@ -1717,8 +1764,10 @@ window.addEventListener('online',syncConexao);window.addEventListener('offline',
 var SESS_KEY='pcm_sessao';
 function sessSalva(n){try{if(n)localStorage.setItem(SESS_KEY,n);else localStorage.removeItem(SESS_KEY)}catch(e){}}
 function sessLida(){try{return localStorage.getItem(SESS_KEY)||''}catch(e){return ''}}
-function iniciaSessao(){abrirLogin();var n=sessLida();if(!n)return;var t=0;
-var tenta=function(){var u=achaUsuario(n);if(u&&u[4]){entrar(u);return}if(!u&&++t<150){setTimeout(tenta,200)}};tenta()}
+function mostraCarregando(){var o=document.getElementById('pcm-load');if(!o){o=document.createElement('div');o.id='pcm-load';o.innerHTML='<div class="pl-box"><span class="pl-spin"></span><b>Carregando…</b></div>';document.body.appendChild(o)}o.style.transition='none';o.style.opacity='1';o.style.display='flex';var lg=lgEl('login');if(lg)lg.classList.add('hide')}
+function escondeCarregando(){var o=document.getElementById('pcm-load');if(!o)return;o.style.transition='opacity .3s ease';o.style.opacity='0';setTimeout(function(){o.style.display='none'},300)}
+function iniciaSessao(){var n=sessLida();if(!n){abrirLogin();return}mostraCarregando();var t=0;
+var tenta=function(){var u=achaUsuario(n);if(u&&u[4]){entrar(u);escondeCarregando();return}if(++t<1800){setTimeout(tenta,100)}else{escondeCarregando();abrirLogin()}};tenta()}
 iniciaSessao();
 </script>
 <script src="config.js"></script><script src="nuvem.js"></script><script>if("serviceWorker"in navigator&&(location.protocol=="https:"||location.hostname=="localhost"))navigator.serviceWorker.register("sw.js").catch(function(){})</script></body>
