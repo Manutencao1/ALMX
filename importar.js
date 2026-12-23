@@ -168,13 +168,13 @@ function ipeUsa(wb){
   IMP.sheet='';IMP.titulos=[];IMP.linhas=[];IMP.mapa={};IMP.pintar();
 }
 // ipeTrocaAba: reage à escolha de outra aba no seletor.
-// Evita redesenhar duas vezes seguidas (o que no celular deixa a tela travada).
+// Mostra o efeito de "carregando" e só depois lê a aba, para a tela não parecer travada.
 function ipeTrocaAba(sel){
   var nome=sel.value;
   if(!nome||nome===IMP.sheet&&IMP.linhas.length)return;
   if(IMP.trocando)return;IMP.trocando=1;
-  // Avisa que está lendo a aba: em planilha grande isso leva alguns segundos.
-  ipeOcupado(sel,true);
+  ipeCarregando(sel,true);
+  // 60 ms é o tempo de o navegador pintar o efeito antes de começar o trabalho pesado.
   setTimeout(function(){
     try{
       IMP.mapa={};
@@ -184,21 +184,40 @@ function ipeTrocaAba(sel){
         if(s&&IMP.sheet)s.value=IMP.sheet;
       }
     }catch(e){console.error('[PCM] erro ao trocar de aba',e);toast('Não consegui abrir esta aba.')}
-    ipeOcupado(sel,false);
+    ipeCarregando(sel,false);
     IMP.trocando=0;
-  },20);
+  },60);
 }
-// ipeOcupado: mostra "Lendo a aba..." e desabilita o seletor enquanto lê.
-function ipeOcupado(sel,on){
+// ipeCarregando: efeito de carregando dados sobre a janela de importação.
+// on=true cobre a janela com um aviso girando e trava os cliques.
+function ipeCarregando(sel,on){
   var c=card();if(!c)return;
-  c.style.opacity=on?.55:1;
   if(sel)sel.disabled=!!on;
-  var m=document.getElementById('imp_lendo');
+  var v=document.getElementById('imp_ovelha'); // camada por cima da janela
   if(on){
-    if(!m){m=document.createElement('div');m.id='imp_lendo';
-      m.style.cssText='position:sticky;bottom:0;text-align:center;font-size:13px;color:var(--mute);padding:6px';
-      m.textContent='Lendo a aba…';c.appendChild(m)}
-  }else if(m){m.remove()}
+    if(v)return;
+    var st=document.getElementById('imp_style');
+    if(!st){st=document.createElement('style');st.id='imp_style';
+      st.textContent='@keyframes impGira{to{transform:rotate(360deg)}}'+
+        '@keyframes impBarra{0%{margin-left:-42%}100%{margin-left:100%}}'+
+        '.impSpin{width:34px;height:34px;border-radius:50%;border:4px solid var(--line,#e2e8f0);border-top-color:var(--pri,#2563eb);animation:impGira .8s linear infinite}'+
+        '.impBarraW{width:170px;height:5px;border-radius:99px;background:var(--line,#e2e8f0);overflow:hidden}'+
+        '.impBarra{width:42%;height:100%;border-radius:99px;background:var(--pri,#2563eb);animation:impBarra 1.1s ease-in-out infinite}';
+      document.head.appendChild(st);
+    }
+    v=document.createElement('div');
+    v.id='imp_ovelha';
+    v.setAttribute('role','status');
+    v.setAttribute('aria-live','polite');
+    v.style.cssText='position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(15,23,42,.45);padding:16px';
+    v.innerHTML='<div class="card" style="margin:0;padding:20px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;max-width:300px">'+
+      '<div class="impSpin" aria-hidden="true"></div>'+
+      '<div style="font-weight:700;color:var(--ink);font-size:15px">Carregando dados…</div>'+
+      '<div class="impBarraW" aria-hidden="true"><div class="impBarra"></div></div>'+
+      '<div style="font-size:13px;color:var(--mute)">Lendo a aba e conferindo as colunas</div></div>';
+    var cx=document.getElementById('impbox')||c;
+    cx.appendChild(v);
+  }else if(v){v.remove()}
 }
 // ipeLerAba: lê uma aba e devolve os títulos e as linhas (sem mexer na tela).
 // Devolve null quando a aba está vazia ou não tem dados abaixo dos títulos.
