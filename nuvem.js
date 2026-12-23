@@ -66,6 +66,7 @@ function items(){var o={},add=function(t,ch,sig,mk){o[t+'|'+ch]={sig:sig,mk:mk}}
 Object.keys(SPEC).forEach(function(n){var a=G(n),q=SPEC[n];if(!Array.isArray(a))return;a.forEach(function(it,i){if(it==null)return;var id=idOf(it);add(q.t,id,JSON.stringify([i,it]),function(){var r=q.c(it);r.chave=id;r.ordem=i;r.dados=it;return r})})});
 Object.keys(OBJT).forEach(function(n){var b=G(n);if(!b||typeof b!='object')return;Object.keys(b).forEach(function(k){var t=OBJT[n],ch=t=='configuracoes'?n+'.'+k:k,v=b[k]===undefined?null:b[k];add(t,ch,JSON.stringify(v),function(){return{chave:ch,dados:{v:v}}})})});
 add('configuracoes','META.seq',JSON.stringify(window.seq),function(){return{chave:'META.seq',dados:{v:window.seq}}});
+add('configuracoes','META.pcseq',JSON.stringify(window.PCSEQ||0),function(){return{chave:'META.pcseq',dados:{v:window.PCSEQ||0}}});
 if(window.stk){try{stk().forEach(function(s,i){var c=String(s[1]);add('estoque',c,JSON.stringify(s),function(){return{chave:c,ordem:i,codigo:c,nome:S(s[0]),equipamentos:S(s[2]),quantidade:N(s[3]),minimo:N(s[4]),dados:s}})})}catch(e){}}
 return o}
 // sigs(): assinatura atual de cada item (o que já está salvo na nuvem)
@@ -85,7 +86,7 @@ finally{saving=false}}
 
 function objSet(n,k,v,t,ch,del){var b=G(n),key=t+'|'+ch;if(!b)return;if(del){delete b[k];delete last[key];return}if(JSON.stringify(b[k])!==JSON.stringify(v))b[k]=v;last[key]=JSON.stringify(v===undefined?null:v)}
 function aplica(t,r,del){if(t=='estoque')return;
-if(t=='configuracoes'){var i=r.chave.indexOf('.'),c=r.chave.slice(0,i),k=r.chave.slice(i+1);if(c=='META'){if(!del&&k=='seq'){window.seq=Math.max(+window.seq||1,+r.dados.v||1);last[t+'|'+r.chave]=JSON.stringify(+r.dados.v||1)}return}return objSet(c,k,del?undefined:r.dados.v,t,r.chave,del)}
+if(t=='configuracoes'){var i=r.chave.indexOf('.'),c=r.chave.slice(0,i),k=r.chave.slice(i+1);if(c=='META'){if(!del&&k=='seq'){window.seq=Math.max(+window.seq||1,+r.dados.v||1);last[t+'|'+r.chave]=JSON.stringify(+r.dados.v||1)}if(!del&&k=='pcseq'){window.PCSEQ=Math.max(+window.PCSEQ||0,+r.dados.v||0);last[t+'|'+r.chave]=JSON.stringify(window.PCSEQ)}return}return objSet(c,k,del?undefined:r.dados.v,t,r.chave,del)}
 var on=Object.keys(OBJT).filter(function(n){return OBJT[n]==t})[0];if(on)return objSet(on,r.chave,del?undefined:r.dados.v,t,r.chave,del);
 var n=BYT[t];if(!n)return;var a=G(n),idx=-1,key=t+'|'+r.chave;a.forEach(function(it,j){if(it!=null&&IDS.get(it)===r.chave)idx=j});
 if(del){if(idx>-1)a.splice(idx,1);delete last[key];return}
