@@ -12,7 +12,7 @@ PV:{t:'preventivas',c:function(r){return{equipamento:S(r[0]),tarefa:S(r[1]),freq
 CP:{t:'compras',c:function(r){return{sc:S(r[0]),peca:S(r[1]),motivo:S(r[2]),etapa:S(r[3]),fornecedor:S(r[5]),prazo:S(r[6])}}},
 PD:{t:'pedidos_peca',c:function(r){return{numero:S(r[0]),peca:S(r[1]),equipamento:S(r[2]),motivo:S(r[3]),quantidade:N(r[4]),tecnico:S(r[5]),situacao:S(r[6])}}},
 FN:{t:'fornecedores',c:function(r){return{nome:S(r[0]),cidade:S(r[1]),telefone:S(r[2])}}},PN:{t:'pecas',c:function(r){return{nome:S(r[0]),codigo:S(r[1]),estoque:N(r[2]),minimo:N(r[3])}}},
-ENDS:{t:'enderecos',c:function(x){return{rua:S(x.r),nivel:S(x.n),caixa:S(x.c)}}},CH:{t:'chat',c:function(m){return{de:S(m.de),para:S(m.para),texto:S(m.txt),em:S(m.at)}}}};
+ENDS:{t:'enderecos',c:function(x){return{rua:S(x.r),nivel:S(x.n),caixa:S(x.c)}}},CH:{t:'chat',c:function(m){return{de:S(m.de),para:S(m.para),texto:S(m.txt),em:S(m.at)}}},NT:{t:'notificacoes',c:function(n){return{para:S(n.to),tipo:S(n.k||'')}}}};
 var OBJT={LOCP:'locais_pecas',PFOTO:'fotos_pecas',PF:'perfis_app',SYS:'configuracoes',PERM:'configuracoes',AGENDA:'configuracoes'},BYT={},TABS=['configuracoes','locais_pecas','fotos_pecas','perfis_app'];
 Object.keys(SPEC).forEach(function(n){BYT[SPEC[n].t]=n;TABS.push(SPEC[n].t)});
 var G=function(n){return window[n]},sp=function(k){var i=k.indexOf('|');return [k.slice(0,i),k.slice(i+1)]};
