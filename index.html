@@ -642,7 +642,7 @@ function salvarPerfil(){var g=function(i){return document.getElementById(i)},nn=
 if(nn!=old){US.forEach(function(u){if(u[0]==old)u[0]=nn});OS.forEach(function(r){if(r[4]==old)r[4]=nn});NT.forEach(function(n){if(n.to==old)n.to=nn;if(n.novo==old)n.novo=nn});NP.forEach(function(n){if(n.tec==old)n.tec=nn});PF[nn]=PF[old]||{};delete PF[old];who=nn;if(ftec==old)ftec=nn}
 PF[who]=PF[who]||{};PF[who].tel=g('pt').value.trim();PF[who].funcao=g('pfn').value.trim()||'Eletromecânico';pedit=false;pdn=pdt=null;draw();toast('Perfil salvo.')}
 // evCard: Cartão de um evento do calendário.
-function evCard(e){if(e.k=='pv'){var td=e.p[7]=='__todos';return '<div class="ev b"><b>Preventiva programada</b>'+(td?' '+tag('Aberta para todos','a'):'')+'<br>'+eqn(e.p[0],e.p[11])+' · '+e.p[1]+'<br><span style="color:var(--mute)">Frequência: '+e.p[2]+'</span>'+'<br><button class="btn" data-pvq="'+e.pk+'" style="margin:8px 0 0">'+(td?'Quero fazer esta preventiva':'Começar esta preventiva')+'</button>'+'</div>'}var r=e.r;return '<button class="ev'+(r[3]=='Urgente'?' r':'')+'" data-ce="'+r[0]+'"><b>'+r[0]+'</b> '+tag(r[3],PR[r[3]])+(!r[4]?' '+tag('Aberta para todos','a'):'')+'<br>'+(r[28]?'<b>'+r[28]+'</b> · ':'')+eqn(r[1],r[27])+' · '+esc(r[9])+'<br><span style="color:var(--mute)">'+esc(r[6])+'</span></button>'}
+function evCard(e){if(e.k=='pv'){var td=e.p[7]=='__todos';return '<div class="ev b"><b>Preventiva programada</b>'+(td?' '+tag('Aberta para todos','a'):'')+'<br>'+eqn(e.p[0],e.p[11])+' · '+e.p[1]+'<br><span style="color:var(--mute)">Frequência: '+e.p[2]+'</span>'+(pvLiberada(e.p)?'<br><button class="btn" data-pvq="'+e.pk+'" style="margin:8px 0 0">'+(td?'Quero fazer esta preventiva':'Começar esta preventiva')+'</button>':'<br><small style="color:var(--mute)">Liberada em '+pvDtBr(e.p[6])+'</small>')+'</div>'}var r=e.r;return '<button class="ev'+(r[3]=='Urgente'?' r':'')+'" data-ce="'+r[0]+'"><b>'+r[0]+'</b> '+tag(r[3],PR[r[3]])+(!r[4]?' '+tag('Aberta para todos','a'):'')+'<br>'+(r[28]?'<b>'+r[28]+'</b> · ':'')+eqn(r[1],r[27])+' · '+esc(r[9])+'<br><span style="color:var(--mute)">'+esc(r[6])+'</span></button>'}
 // tecCal: Calendário mensal do técnico com as ordens e preventivas.
 function tecCal(){var tk=dk(new Date()),sl=csel||tk,f=new Date(calY,calM,1),nd=new Date(calY,calM+1,0).getDate(),h='<div class="calh"><button class="cbtn" data-cm="-1" aria-label="Mês anterior">‹</button><b>'+f.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})+'</b><button class="cbtn" data-cm="1" aria-label="Próximo mês">›</button></div><div class="cg">'+['D','S','T','Q','Q','S','S'].map(function(x){return '<span>'+x+'</span>'}).join('');
 for(var i=0;i<f.getDay();i++)h+='<span></span>';
@@ -1340,6 +1340,8 @@ document.addEventListener('change',function(e){var t=e.target;if(t.dataset&&t.da
 document.addEventListener('change',function(e){if(e.target.id=='pv_fr')pvRecalc('pv_fr','pv_dt');else if(e.target.id=='pe_fr')pvRecalc('pe_fr','pe_dt')});
 // pvQuemVe: a preventiva aparece para o eletromecânico se estiver aberta para todos, sem responsável, ou designada a ele.
 function pvQuemVe(p){return !who||!p[7]||p[7]=='__todos'||p[7]==who}
+// pvLiberada: a preventiva só pode ser aceita no dia previsto (ou depois, se já estiver atrasada).
+function pvLiberada(p){return !!p&&!!p[6]&&String(p[6])<=dk(new Date())}
 // pvDtBr: data aaaa-mm-dd em dd/mm/aaaa.
 function pvDtBr(d){var q=String(d||'').split('-');return q.length==3?q[2]+'/'+q[1]+'/'+q[0]:'—'}
 // pvAvisa: avisa os eletromecânicos de preventiva nova, alterada ou com prazo chegando (cada etapa avisa uma vez).
@@ -1353,6 +1355,10 @@ atrasada:['Preventiva atrasada '+(-dias)+(dias==-1?' dia':' dias'),base+' · ven
 if(!m)return;
 if(tipo=='nova'||tipo=='alt'){var q=String(p[6]).split('-'),h=new Date(),h0=new Date(h.getFullYear(),h.getMonth(),h.getDate()),dd=Math.round((new Date(+q[0],+q[1]-1,+q[2])-h0)/86400000);p[12]=dd<0?'atrasada':dd==0?'hoje':dd==1?'dia':dd<=7?'semana':''}
 para.forEach(function(x){NT.unshift({r:0,k:'prev',to:x,os:'',eq:p[0],loc:p[11]||'',setor:'',pr:'',d:p[6],tit:m[0],sub:m[1],c:m[2],at:fmt()})})}
+// tecPvs: preventivas que este eletromecânico pode começar (ainda sem OS em aberto), na tela de Ordens.
+function tecPvs(){if(HD)return '';var L=PV.map(function(p,pk){return {p:p,pk:pk}}).filter(function(x){var p=x.p;if(!p||!p[6]||!pvQuemVe(p))return false;var o=p[9]?OS.filter(function(r){return r[0]==p[9]&&grp(r)!='fin'})[0]:null;return !o});
+if(!L.length)return '';
+return '<div class="os" style="display:grid;gap:10px"><b>Preventivas para você ('+L.length+')</b>'+L.map(function(x){var p=x.p;return '<div style="border-left:4px solid var(--blue);padding-left:10px;display:grid;gap:4px"><b>'+esc(p[1])+'</b><small>'+esc(p[0])+(p[11]?' · '+esc(p[11]):'')+'</small><small style="color:var(--mute)">Frequência: '+esc(p[2])+' · Próxima: '+pvDtBr(p[6])+(p[3]?' · '+esc(p[3]):'')+'</small>'+(pvLiberada(p)?'<button class="btn" data-pvq="'+x.pk+'" style="margin:0;justify-self:start">'+((p[7]=='__todos'||!p[7])?'Quero fazer esta preventiva':'Começar esta preventiva')+'</button>':'<small style="color:var(--mute)">Liberada em '+pvDtBr(p[6])+'</small>')+'</div>'}).join('')+'</div>'}
 // tecAvisos: avisos não lidos do eletromecânico, no topo das Ordens.
 function tecAvisos(){if(HD)return '';var L=nl().map(function(n,i){return {n:n,i:i}}).filter(function(x){return !x.n.r});if(!L.length)return '';
 return '<div class="os" style="display:grid;gap:8px;border-left:5px solid var(--amber)"><b>Avisos ('+L.length+')</b>'+L.slice(0,10).map(function(x){var v=nvw(x.n);return '<div style="display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center"><button class="ev'+(v.c=='r'?' r':'')+'" data-nr="'+x.i+'" style="margin:0;text-align:left"><b>'+v.i+' '+esc(v.t)+'</b><br><span style="color:var(--mute)">'+esc(v.s)+'</span></button><button class="btn ghost" data-nd="'+x.i+'" aria-label="Dispensar aviso" style="margin:0">✕</button></div>'}).join('')+'</div>'}
@@ -1372,15 +1378,18 @@ if(!p[6]||!/^\d{4}-\d{2}-\d{2}$/.test(String(p[6]))){p[3]='Definir próxima data
 var pa=String(p[6]).split('-'),days=Math.round((new Date(+pa[0],+pa[1]-1,+pa[2])-h0)/86400000);
 p[10]=days;p[3]=pvTxt(days);p[5]=days<0?'r':days==0?'a':days<=7?'b':'g';p[4]=days<=0?100:Math.max(0,Math.min(100,Math.round(100-days/30*100)));
 var stg=days<0?'atrasada':days==0?'hoje':days==1?'dia':days<=7?'semana':'',rk={semana:1,dia:2,hoje:3,atrasada:4};if(stg&&rk[stg]>(rk[p[12]]||0)){p[12]=stg;pvAvisa(p,stg,days)}
-if(days<=7&&!p[9]&&p[7]&&!eqBloq(p[0])){try{geraOS(p)}catch(e){p[3]=String(p[3]);reportErr('preventiva',e)}}})}
+if(days<=0&&!p[9]&&p[7]&&!eqBloq(p[0])){try{geraOS(p)}catch(e){p[3]=String(p[3]);reportErr('preventiva',e)}}})}
 // pvResp: Troca o responsável da preventiva e ajusta a OS já gerada (se houver). '__todos' = qualquer eletromecânico pode aceitar.
 function pvResp(p,tc){if(!p)return;p[7]=tc;var r=p[9]?OS.filter(function(x){return x[0]==p[9]&&grp(x)!='fin'})[0]:null;if(!r)return;
 if(tc=='__todos'){if(r[4]){var a0=r[4];r[4]='';if(grp(r)=='and'){r[5]='Designada';r[11]='';r[18]=''}ntNova(r,'');NT.unshift({r:0,k:'reat',to:a0,os:r[0],eq:r[1],loc:r[27],setor:r[9],at:fmt(),novo:'todos os eletromecânicos'})}}
 else if(tc&&tc!=r[4]){var an=r[4];r[4]=tc;if(grp(r)=='and'){r[5]='Designada';r[11]='';r[18]=''}NT.unshift({r:0,to:tc,os:r[0],eq:r[1],loc:r[27],pr:r[3],d:r[6],setor:r[9],at:fmt()});if(an)NT.unshift({r:0,k:'reat',to:an,os:r[0],eq:r[1],loc:r[27],setor:r[9],at:fmt(),novo:tc})}
 r[19]=fmt();r[20]=ROLES[role].n}
 // pvQuero: Eletromecânico aceita, pelo calendário, uma preventiva aberta para todos (gera a OS se ainda não existir).
-function pvQuero(k){var p=PV[k];if(!p||!who)return;var r=p[9]?OS.filter(function(x){return x[0]==p[9]&&grp(x)!='fin'})[0]:null;if(!r){geraOS(p);r=OS[0]}
-if(r[4]&&r[4]!=who){toast('Esta preventiva já foi aceita por '+r[4]+'.');draw();return}aceitar(OS.indexOf(r))}
+function pvQuero(k){var p=PV[k],qm=who||quemLogado();if(!p||!qm){toast('Não foi possível identificar você. Saia e entre de novo.');return}
+if(!pvLiberada(p)){toast('Esta preventiva só pode ser aceita a partir de '+pvDtBr(p[6])+'.');return}
+var r=p[9]?OS.filter(function(x){return x[0]==p[9]&&grp(x)!='fin'})[0]:null;if(!r){geraOS(p);r=OS[0]}
+if(r[4]&&r[4]!=qm){toast('Esta preventiva já foi aceita por '+r[4]+'.');draw();return}
+HD=r[0];ptab='os';aceitar(OS.indexOf(r))}
 // geraOS: Gera uma OS automática a partir de uma preventiva.
 function geraOS(p){var at=fmt(),n='OS-'+(seq++),eq=EQ.filter(function(x){return x.id==p[0]})[0],st=eq?eq.loc:(p[11]||''),r=[n,p[0],'Preventiva','Normal',p[7]=='__todos'?'':p[7],'Designada','Preventiva: '+p[1]+' ('+p[2]+')',p[6],false,st,at,'','','','','','','',''];r[27]=p[0]==SEMEQ?(p[11]||''):'';
 OS.unshift(r);p[9]=n;ntNova(r,r[4]);pushNP(r,'preventiva')}
@@ -1406,7 +1415,7 @@ return atrasHTML()+(CORR?corrForm():'<button class="btn" id="corr" style="width:
 // tecView: Tela principal do eletromecânico no celular.
 function tecView(){var T={os:'Ordens de serviço',cal:'Calendário',perfil:'Meu perfil',atalhos:'Atalhos',estoque:'Estoque',chat:'Chat com '+pcmAtivo()},u=nl().filter(function(n){return !n.r}).length,cu=CH.filter(function(x){return x.para==who&&!x.r}).length,nao=OS.filter(function(r){return (r[4]==who||!r[4])&&grp(r)=='nao'}).length;
 return '<div class="phone"><div class="hd"><button data-pt="perfil" style="background:none;border:0;padding:0;line-height:0" aria-label="Meu perfil">'+av(who,38)+'</button><span style="flex:1;min-width:0"><small style="display:block;font:400 12px Barlow,sans-serif;opacity:.8">Olá, '+esc(who)+'</small><span style="font:700 20px Barlow Condensed,sans-serif">'+T[ptab]+'</span></span><button class="bell" id="chb" data-pt="chat" aria-label="Chat com '+ea(pcmAtivo())+'" style="width:38px;height:38px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg>'+(cu?'<span class="badge">'+(cu>9?'9+':cu)+'</span>':'')+'</button></div>'+
-'<div class="bd">'+(ptab=='cal'?tecCal():ptab=='perfil'?tecPerfil():ptab=='chat'?tecChat():ptab=='estoque'?tecEstoque():(tecAvisos()+tecOrdens()))+'</div><nav class="pnav" aria-label="Menu do eletromecânico">'+[['os','Ordens',ICO.os,nao+u],['cal','Calendário',ICO.calendario,0],['perfil','Perfil',ICO.usuarios,0]].map(function(x){return '<button data-pt="'+x[0]+'"'+(ptab==x[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+x[2]+'</svg>'+x[1]+(x[3]?'<span class="badge" style="position:absolute;top:4px;left:calc(50% + 8px);margin:0">'+x[3]+'</span>':'')+'</button>'}).join('')+'</nav></div>'}
+'<div class="bd">'+(ptab=='cal'?tecCal():ptab=='perfil'?tecPerfil():ptab=='chat'?tecChat():ptab=='estoque'?tecEstoque():(tecAvisos()+tecPvs()+tecOrdens()))+'</div><nav class="pnav" aria-label="Menu do eletromecânico">'+[['os','Ordens',ICO.os,nao+u],['cal','Calendário',ICO.calendario,0],['perfil','Perfil',ICO.usuarios,0]].map(function(x){return '<button data-pt="'+x[0]+'"'+(ptab==x[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+x[2]+'</svg>'+x[1]+(x[3]?'<span class="badge" style="position:absolute;top:4px;left:calc(50% + 8px);margin:0">'+x[3]+'</span>':'')+'</button>'}).join('')+'</nav></div>'}
 // ===== Relatórios =====
 // RL: estado da tela de relatórios (tipo, período e filtros).
 var RL={t:'os',de:'',ate:'',tp:'',st:'',tec:'',gen:false};
