@@ -96,7 +96,7 @@ if(t=='configuracoes'){var i=r.chave.indexOf('.'),c=r.chave.slice(0,i),k=r.chave
 var on=Object.keys(OBJT).filter(function(n){return OBJT[n]==t})[0];if(on){var vv=del?undefined:r.dados.v;if(!del&&on=='LOCP'&&vv&&LOCP[r.chave]&&typeof LOCP[r.chave].foto=='string'&&LOCP[r.chave].foto.indexOf('data:image/')==0){vv=Object.assign({},vv,{foto:LOCP[r.chave].foto})}return objSet(on,r.chave,vv,t,r.chave,del)};
 var n=BYT[t];if(!n)return;var a=G(n),idx=-1,key=t+'|'+r.chave;a.forEach(function(it,j){if(it!=null&&IDS.get(it)===r.chave)idx=j});
 if(del){if(idx>-1)a.splice(idx,1);delete last[key];return}
-var it=r.dados;if(idx>-1){if(JSON.stringify(a[idx])!==JSON.stringify(it)){a[idx]=it;IDS.set(it,r.chave)}last[key]=JSON.stringify([idx,a[idx]])}else{var pos=Math.min(Math.max(+r.ordem||0,0),a.length);a.splice(pos,0,it);IDS.set(it,r.chave);last[key]=JSON.stringify([pos,it])}}
+var it=r.dados;if(idx>-1){if(JSON.stringify(a[idx])!==JSON.stringify(it)){a[idx]=it;IDS.set(it,r.chave)}last[key]=JSON.stringify([idx,a[idx]])}else{if(key in last)return;var pos=Math.min(Math.max(+r.ordem||0,0),a.length);a.splice(pos,0,it);IDS.set(it,r.chave);last[key]=JSON.stringify([pos,it])}}
 function redesenha(){var t=((document.activeElement||{}).tagName||'');if(/INPUT|TEXTAREA|SELECT/.test(t)||document.getElementById('sgov')){rd=setTimeout(redesenha,3000);return}rd=null;window.draw(1)}
 function agendaRd(){if(!rd)rd=setTimeout(redesenha,400)}
 
@@ -110,16 +110,23 @@ if(!G('US').length)G('US').push(['Dev','Dev',0]);last=sigs();Object.keys(last).f
 // Migração: itens que ainda têm foto em base64 no banco são reenviados, e a foto vai para o Storage
 Object.keys(last).forEach(function(k){if(last[k].indexOf('data:image/')>-1)delete last[k]})}
 else{last={};if(!G('US').length)G('US').push(['Dev','Dev',0])}
-if(window.movSnap)window.MS=window.movSnap();ready=true;window.PCM_CLOUD_PENDING=false;pend.splice(0).forEach(function(e){aplica(e[0],e[1],e[2])});window.draw(1);save()}
+if(total&&window.pcmLimpaOrfas)window.pcmLimpaOrfas();if(window.movSnap)window.MS=window.movSnap();ready=true;window.PCM_CLOUD_PENDING=false;pend.splice(0).forEach(function(e){aplica(e[0],e[1],e[2])});window.draw(1);save()}
 
 function tempoReal(){var ch=sb.channel('pcm');TABS.forEach(function(t){ch=ch.on('postgres_changes',{event:'*',schema:'public',table:t},async function(p){try{var d=p.eventType=='DELETE',r=d?p.old:p.new;if(!r||r.chave===undefined)return;if(!d)r.dados=await des(r.dados);if(!ready){pend.push([t,r,d]);return}aplica(t,r,d);agendaRd()}catch(e){console.error('[PCM] erro na atualização em tempo real',e)}})});ch.subscribe()}
-async function inicia(){try{st('☁ Carregando…');tempoReal();await carrega();setInterval(save,5000);setInterval(atualizaAvisos,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden){atualizaAvisos();if(window.pcmAtualizar&&typeof role!='undefined'&&role=='tecnico')window.pcmAtualizar()}});var d0=window.draw;window.draw=function(){var r=d0.apply(this,arguments);if(!tmr)tmr=setTimeout(function(){tmr=null;save()},700);return r};st('☁ Sincronizado')}catch(e){console.error('[PCM] erro ao carregar',e);window.PCM_CLOUD_PENDING=false;st('⚠ Não foi possível carregar da nuvem','#a33');alert('Não foi possível carregar os dados da nuvem: '+(e&&(e.message||e.details)||e)+'\n\nConfira a internet, se o script supabase-schema.sql foi rodado e se a chave em config.js é a publishable/anon do projeto.')}}
+async function inicia(){try{st('☁ Carregando…');tempoReal();await carrega();setInterval(save,5000);setInterval(atualizaAvisos,30000);setInterval(conferirExclusoes,10000);document.addEventListener('visibilitychange',function(){if(!document.hidden){conferirExclusoes();atualizaAvisos();if(window.pcmAtualizar&&typeof role!='undefined'&&role=='tecnico')window.pcmAtualizar()}});var d0=window.draw;window.draw=function(){var r=d0.apply(this,arguments);if(!tmr)tmr=setTimeout(function(){tmr=null;save()},700);return r};st('☁ Sincronizado')}catch(e){console.error('[PCM] erro ao carregar',e);window.PCM_CLOUD_PENDING=false;st('⚠ Não foi possível carregar da nuvem','#a33');alert('Não foi possível carregar os dados da nuvem: '+(e&&(e.message||e.details)||e)+'\n\nConfira a internet, se o script supabase-schema.sql foi rodado e se a chave em config.js é a publishable/anon do projeto.')}}
 
 // atualizaAvisos: busca na nuvem as notificações novas (sem depender do tempo real).
 async function atualizaAvisos(){if(!ready||saving)return;try{var rows=await baixaTab('notificacoes');rows.sort(function(x,y){return x.ordem-y.ordem});
 if(JSON.stringify(NT)===JSON.stringify(rows.map(function(r){return r.dados})))return;
 NT.length=0;rows.forEach(function(r){NT.push(r.dados);IDS.set(r.dados,r.chave);last['notificacoes|'+r.chave]=JSON.stringify([NT.length-1,r.dados])});
 if(window.draw)window.draw(1)}catch(e){console.warn('[PCM] não foi possível atualizar avisos',e)}}
+// conferirExclusoes: tira da tela as preventivas e OS que já não existem na nuvem.
+async function conferirExclusoes(){if(!ready||saving)return;try{var tabs=['preventivas','ordens_servico'],mudou=false;
+for(var a=0;a<tabs.length;a++){var tb=tabs[a],antes=Object.keys(last).filter(function(k){return sp(k)[0]==tb}),rows=[],from=0;
+for(;;){var r=await sb.from(tb).select('chave').range(from,from+999);if(r.error)throw r.error;rows=rows.concat(r.data);if(r.data.length<1000)break;from+=1000}
+var tem=new Set(rows.map(function(x){return x.chave}));
+antes.forEach(function(k){var ch=sp(k)[1];if(k in last&&!tem.has(ch)){aplica(tb,{chave:ch},true);mudou=true}})}
+if(mudou)agendaRd()}catch(e){console.warn('[PCM] não foi possível conferir exclusões',e)}}
 // pcmAtualizar: botão ⟳ — salva o que está pendente e recarrega tudo da nuvem.
 window.pcmAtualizar=async function(){if(!ready)return;try{st('☁ Atualizando…');await save();await carrega();st('☁ Atualizado')}catch(e){console.error('[PCM] erro ao atualizar',e);st('⚠ Não foi possível atualizar','#a33')}};
 function arranca(){sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:false}});inicia()}

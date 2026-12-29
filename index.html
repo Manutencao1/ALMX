@@ -844,6 +844,11 @@ function excluirPV(k){var p=PV[k];if(!p)return;var base=p[0]+' · '+p[1]+' · ',
 PV.splice(k,1);NT=NT.filter(function(n){return !(n.k=='prev'&&n.eq==p[0]&&String(n.sub).indexOf(base)==0)});
 if(!r)return;OS.splice(OS.indexOf(r),1);NT=NT.filter(function(n){return n.os!=r[0]});NP=NP.filter(function(n){return n.os!=r[0]});
 if(r[4])NT.unshift({r:0,k:'del',to:r[4],os:r[0],eq:r[1],loc:r[27],setor:r[9],at:fmt()})}
+// limpaOrfas: remove OS automática ainda aberta cujo plano de preventiva já foi excluído.
+window.pcmLimpaOrfas=function(){for(var i=OS.length-1;i>=0;i--){var r=OS[i];
+if(r[2]!='Preventiva'||grp(r)=='fin'||String(r[6]).indexOf('Preventiva: ')!=0)continue;
+if(PV.some(function(p){return p[9]==r[0]||(p[0]==r[1]&&String(r[6]).indexOf('Preventiva: '+p[1]+' (')==0)}))continue;
+OS.splice(i,1);[NT,NP].forEach(function(L){for(var j=L.length-1;j>=0;j--)if(L[j].os==r[0])L.splice(j,1)})}};
 // wppCodigo: Extrai o código da peça que fica entre parênteses no nome.
 function wppCodigo(c){var m=/\(([^()]+)\)\s*$/.exec(c[1]||'');return m?m[1]:''}
 // wppNome: Devolve o nome da peça sem o código.
