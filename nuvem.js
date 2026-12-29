@@ -87,7 +87,7 @@ finally{saving=false}}
 function objSet(n,k,v,t,ch,del){var b=G(n),key=t+'|'+ch;if(!b)return;if(del){delete b[k];delete last[key];return}if(JSON.stringify(b[k])!==JSON.stringify(v))b[k]=v;last[key]=JSON.stringify(v===undefined?null:v)}
 function aplica(t,r,del){if(t=='estoque')return;
 if(t=='configuracoes'){var i=r.chave.indexOf('.'),c=r.chave.slice(0,i),k=r.chave.slice(i+1);if(c=='META'){if(!del&&k=='seq'){window.seq=Math.max(+window.seq||1,+r.dados.v||1);last[t+'|'+r.chave]=JSON.stringify(+r.dados.v||1)}if(!del&&k=='pcseq'){window.PCSEQ=Math.max(+window.PCSEQ||0,+r.dados.v||0);last[t+'|'+r.chave]=JSON.stringify(window.PCSEQ)}return}return objSet(c,k,del?undefined:r.dados.v,t,r.chave,del)}
-var on=Object.keys(OBJT).filter(function(n){return OBJT[n]==t})[0];if(on)return objSet(on,r.chave,del?undefined:r.dados.v,t,r.chave,del);
+var on=Object.keys(OBJT).filter(function(n){return OBJT[n]==t})[0];if(on){var vv=del?undefined:r.dados.v;if(!del&&on=='LOCP'&&vv&&LOCP[r.chave]&&typeof LOCP[r.chave].foto=='string'&&LOCP[r.chave].foto.indexOf('data:image/')==0){vv=Object.assign({},vv,{foto:LOCP[r.chave].foto})}return objSet(on,r.chave,vv,t,r.chave,del)};
 var n=BYT[t];if(!n)return;var a=G(n),idx=-1,key=t+'|'+r.chave;a.forEach(function(it,j){if(it!=null&&IDS.get(it)===r.chave)idx=j});
 if(del){if(idx>-1)a.splice(idx,1);delete last[key];return}
 var it=r.dados;if(idx>-1){if(JSON.stringify(a[idx])!==JSON.stringify(it)){a[idx]=it;IDS.set(it,r.chave)}last[key]=JSON.stringify([idx,a[idx]])}else{var pos=Math.min(Math.max(+r.ordem||0,0),a.length);a.splice(pos,0,it);IDS.set(it,r.chave);last[key]=JSON.stringify([pos,it])}}
