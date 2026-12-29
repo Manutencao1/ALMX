@@ -77,6 +77,12 @@ Object.keys(cur).forEach(function(k){if(last[k]!==cur[k].sig)ks.push(k)});
 Object.keys(last).forEach(function(k){if(!(k in cur))del.push(sp(k))});
 if(!ks.length&&!del.length)return;saving=true;st('☁ Salvando…');
 try{
+  // Preventiva ou OS já excluída em outro aparelho não pode ser recriada por um aparelho desatualizado
+  var tabs=['preventivas','ordens_servico'];
+  for(var a=0;a<tabs.length;a++){var tb=tabs[a],ja=ks.filter(function(k){return k in last&&sp(k)[0]==tb}).map(function(k){return sp(k)[1]});
+    for(var b=0;b<ja.length;b+=50){var lote=ja.slice(b,b+50),rs=await sb.from(tb).select('chave').in('chave',lote);if(rs.error)throw rs.error;
+      var tem=rs.data.map(function(x){return x.chave});
+      lote.forEach(function(ch){if(tem.indexOf(ch)<0){aplica(tb,{chave:ch},true);ks.splice(ks.indexOf(tb+'|'+ch),1);agendaRd()}})}}
   for(var q=0;q<ks.length;q++){var p=sp(ks[q]);(up[p[0]]=up[p[0]]||[]).push(await pra(cur[ks[q]].mk()))}
   for(var t in up){for(var i=0;i<up[t].length;i+=50){var r=await sb.from(t).upsert(up[t].slice(i,i+50),{onConflict:'chave'});if(r.error){if(t=='notificacoes'){console.warn('[PCM] notificações não salvas: rode supabase-notificacoes.sql',r.error);break}throw r.error}}}
   for(var j=0;j<del.length;j++){var r2=await sb.from(del[j][0]).delete().eq('chave',del[j][1]);if(r2.error)throw r2.error}
