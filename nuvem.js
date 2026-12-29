@@ -78,7 +78,7 @@ Object.keys(last).forEach(function(k){if(!(k in cur))del.push(sp(k))});
 if(!ks.length&&!del.length)return;saving=true;st('☁ Salvando…');
 try{
   for(var q=0;q<ks.length;q++){var p=sp(ks[q]);(up[p[0]]=up[p[0]]||[]).push(await pra(cur[ks[q]].mk()))}
-  for(var t in up){for(var i=0;i<up[t].length;i+=50){var r=await sb.from(t).upsert(up[t].slice(i,i+50),{onConflict:'chave'});if(r.error)throw r.error}}
+  for(var t in up){for(var i=0;i<up[t].length;i+=50){var r=await sb.from(t).upsert(up[t].slice(i,i+50),{onConflict:'chave'});if(r.error){if(t=='notificacoes'){console.warn('[PCM] notificações não salvas: rode supabase-notificacoes.sql',r.error);break}throw r.error}}}
   for(var j=0;j<del.length;j++){var r2=await sb.from(del[j][0]).delete().eq('chave',del[j][1]);if(r2.error)throw r2.error}
   ks.forEach(function(k){last[k]=cur[k].sig});del.forEach(function(d){delete last[d[0]+'|'+d[1]]});st('☁ Sincronizado')
 }catch(e){console.error('[PCM] erro ao salvar',e);st('⚠ '+(e&&(e.message||e.hint)||'Sem conexão'),'#a33')}
@@ -97,7 +97,7 @@ function agendaRd(){if(!rd)rd=setTimeout(redesenha,400)}
 async function baixaTab(t){var all=[],from=0;for(;;){var r=await sb.from(t).select('chave,ordem,dados').range(from,from+999);if(r.error)throw r.error;all=all.concat(r.data);if(r.data.length<1000)break;from+=1000}await Promise.all(all.map(async function(x){x.dados=await des(x.dados)}));return all}
 async function carrega(){var dados={},total=0;
 // busca todas as tabelas ao mesmo tempo (antes eram uma por vez)
-var res=await Promise.all(TABS.map(baixaTab));TABS.forEach(function(t,i){dados[t]=res[i];total+=res[i].length});
+var res=await Promise.all(TABS.map(function(t){return baixaTab(t).catch(function(e){if(t=='notificacoes'){console.warn('[PCM] tabela de notificações ausente: rode supabase-notificacoes.sql',e);return []}throw e})}));TABS.forEach(function(t,i){dados[t]=res[i];total+=res[i].length});
 if(total){Object.keys(SPEC).forEach(function(n){var a=G(n);a.length=0;dados[SPEC[n].t].sort(function(x,y){return x.ordem-y.ordem}).forEach(function(r){a.push(r.dados);IDS.set(r.dados,r.chave)})});
 TABS.forEach(function(t){if(!BYT[t])dados[t].forEach(function(r){aplica(t,r,false)})});
 if(!G('US').length)G('US').push(['Dev','Dev',0]);last=sigs();Object.keys(last).forEach(function(k){if(k.indexOf('estoque|')==0)delete last[k]});
@@ -107,8 +107,15 @@ else{last={};if(!G('US').length)G('US').push(['Dev','Dev',0])}
 if(window.movSnap)window.MS=window.movSnap();ready=true;window.PCM_CLOUD_PENDING=false;pend.splice(0).forEach(function(e){aplica(e[0],e[1],e[2])});window.draw(1);save()}
 
 function tempoReal(){var ch=sb.channel('pcm');TABS.forEach(function(t){ch=ch.on('postgres_changes',{event:'*',schema:'public',table:t},async function(p){try{var d=p.eventType=='DELETE',r=d?p.old:p.new;if(!r||r.chave===undefined)return;if(!d)r.dados=await des(r.dados);if(!ready){pend.push([t,r,d]);return}aplica(t,r,d);agendaRd()}catch(e){console.error('[PCM] erro na atualização em tempo real',e)}})});ch.subscribe()}
-async function inicia(){try{st('☁ Carregando…');tempoReal();await carrega();setInterval(save,5000);var d0=window.draw;window.draw=function(){var r=d0.apply(this,arguments);if(!tmr)tmr=setTimeout(function(){tmr=null;save()},700);return r};st('☁ Sincronizado')}catch(e){console.error('[PCM] erro ao carregar',e);window.PCM_CLOUD_PENDING=false;st('⚠ Não foi possível carregar da nuvem','#a33');alert('Não foi possível carregar os dados da nuvem: '+(e&&(e.message||e.details)||e)+'\n\nConfira a internet, se o script supabase-schema.sql foi rodado e se a chave em config.js é a publishable/anon do projeto.')}}
+async function inicia(){try{st('☁ Carregando…');tempoReal();await carrega();setInterval(save,5000);setInterval(atualizaAvisos,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden){atualizaAvisos();if(window.pcmAtualizar&&typeof role!='undefined'&&role=='tecnico')window.pcmAtualizar()}});var d0=window.draw;window.draw=function(){var r=d0.apply(this,arguments);if(!tmr)tmr=setTimeout(function(){tmr=null;save()},700);return r};st('☁ Sincronizado')}catch(e){console.error('[PCM] erro ao carregar',e);window.PCM_CLOUD_PENDING=false;st('⚠ Não foi possível carregar da nuvem','#a33');alert('Não foi possível carregar os dados da nuvem: '+(e&&(e.message||e.details)||e)+'\n\nConfira a internet, se o script supabase-schema.sql foi rodado e se a chave em config.js é a publishable/anon do projeto.')}}
 
+// atualizaAvisos: busca na nuvem as notificações novas (sem depender do tempo real).
+async function atualizaAvisos(){if(!ready||saving)return;try{var rows=await baixaTab('notificacoes');rows.sort(function(x,y){return x.ordem-y.ordem});
+if(JSON.stringify(NT)===JSON.stringify(rows.map(function(r){return r.dados})))return;
+NT.length=0;rows.forEach(function(r){NT.push(r.dados);IDS.set(r.dados,r.chave);last['notificacoes|'+r.chave]=JSON.stringify([NT.length-1,r.dados])});
+if(window.draw)window.draw(1)}catch(e){console.warn('[PCM] não foi possível atualizar avisos',e)}}
+// pcmAtualizar: botão ⟳ — salva o que está pendente e recarrega tudo da nuvem.
+window.pcmAtualizar=async function(){if(!ready)return;try{st('☁ Atualizando…');await save();await carrega();st('☁ Atualizado')}catch(e){console.error('[PCM] erro ao atualizar',e);st('⚠ Não foi possível atualizar','#a33')}};
 function arranca(){sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:false}});inicia()}
 window.PCM_CLOUD_PENDING=true;var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';s.onload=arranca;s.onerror=function(){alert('Sem internet: não foi possível carregar a conexão com a nuvem.')};document.head.appendChild(s);
 })();
