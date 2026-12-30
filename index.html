@@ -594,7 +594,7 @@ function osForm(){return '<div class="card" id="osf"><h2>Nova ordem de serviço<
 '<label>Eletromecânico responsável<select class="inp" id="ot"><option value="">Escolher</option><option value="__todos">Sem designar · todos podem aceitar</option>'+tecs().map(function(u){return '<option value="'+u[0]+'">'+u[0]+(u[2]?' · online':' · offline')+'</option>'}).join('')+'</select></label>'+
 '<label>Tipo<select class="inp" id="oy">'+opt(['Corretiva','Inspeção','Melhoria'])+'</select></label>'+
 '<label>Prioridade<select class="inp" id="op"><option>Normal</option><option>Urgente</option><option>Alta</option><option>Baixa</option></select></label>'+
-'<label>Prazo<input class="inp" type="date" id="oz" value="'+dk(new Date())+'"></label>'+'<label>Hora prevista<input class="inp" type="time" id="oh"></label>'+
+'<label>Prazo<input class="inp" type="date" id="oz" value="'+dk(new Date())+'"></label>'+'<label>Hora prevista<input class="inp" type="time" id="oh" value="'+(function(d){return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)})(new Date())+'"></label>'+
 '<label style="display:flex;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" id="ox">Equipamento parado</label>'+
 '<label class="w">Descrição do serviço<textarea class="inp" id="od" placeholder="O que aconteceu ou o que precisa ser feito"></textarea></label>'+
 '<div style="display:grid;gap:8px;margin-top:4px">'+fotoPick('os','Foto do problema (opcional)')+'</div></div><p style="margin:14px 0 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn" id="addo">Abrir ordem e notificar eletromecânico</button><button class="btn ghost" id="cnco">Cancelar OS</button></p></div>'}
