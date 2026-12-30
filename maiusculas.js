@@ -1,22 +1,36 @@
 /* maiusculas.js - PCM Manutenção
  * Primeira letra de cada palavra em maiúscula em todos os campos de texto.
- * Exceção: a palavra "e" (separando textos) fica minúscula, exceto se for a primeira palavra.
+ * Exceção: palavras de ligação (conjunções, preposições, artigos e contrações) ficam
+ * minúsculas quando não são a primeira palavra (ex.: "Caixa de Papelão").
  * Campos com o atributo data-sem-maiuscula (e-mail, telefone, código, senha) não são alterados.
  */
 (function () {
   'use strict';
 
-  var MINUSCULAS = ['e'];
+  // Palavras de ligação (conjunções, preposições, artigos e contrações) ficam minúsculas
+  // quando não são a primeira palavra do texto.
+  var MINUSCULAS = [
+    // conjunções
+    'e', 'i', 'ou', 'nem', 'mas', 'que', 'se', 'pois', 'porque', 'quando', 'como',
+    // preposições
+    'a', 'ante', 'após', 'até', 'com', 'contra', 'de', 'desde', 'em', 'entre', 'para',
+    'per', 'por', 'sem', 'sob', 'sobre', 'trás', 'pro', 'pra',
+    // artigos
+    'o', 'os', 'as', 'um', 'uma', 'uns', 'umas', 'à', 'às',
+    // contrações com preposição e artigo
+    'do', 'da', 'dos', 'das', 'no', 'na', 'nos', 'nas', 'num', 'numa', 'nuns', 'numas',
+    'dum', 'duma', 'duns', 'dumas', 'ao', 'aos', 'pelo', 'pela', 'pelos', 'pelas'
+  ];
 
   function capitalizar(texto) {
     var primeira = true;
     return texto.split(/(\s+)/).map(function (p) {
-      if (!p.trim()) return p;                       // mantém espaços
+      if (!p.trim()) return p;                              // mantém espaços
       var r;
       if (!primeira && MINUSCULAS.indexOf(p.toLowerCase()) !== -1) {
-        r = p.toLowerCase();                         // "e" entre textos
+        r = p.toLowerCase();                                // palavra de ligação
       } else {
-        r = p.charAt(0).toUpperCase() + p.slice(1);  // não altera o resto (ex.: GA-88M, PCM)
+        r = p.charAt(0).toUpperCase() + p.slice(1);         // não altera o resto (ex.: GA-88M, PCM)
       }
       primeira = false;
       return r;
